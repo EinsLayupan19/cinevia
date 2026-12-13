@@ -62,10 +62,14 @@ def scheduled_shows(date: str) -> list[Title]:
     """Shows with an episode out on ``date`` (US networks plus worldwide streaming), most-followed first."""
 
     def load() -> list[Title]:
-        network, web = (
-            r or [] for r in map_limit([f"{BASE}/schedule?country=US&date={date}", f"{BASE}/schedule/web?date={date}"], 2, get_json)
+        feeds = map_limit(
+            [f"{BASE}/schedule?country=US&date={date}", f"{BASE}/schedule/web?date={date}"], 2, get_json,
         )
-        shows = [i.get("show") or (i.get("_embedded") or {}).get("show") for i in [*network, *web]]
+        schedules = [feed for feed in feeds if isinstance(feed, list)]
+        if not schedules:
+            raise FetchError("Couldn't reach the TV schedules. Check your connection.")
+        entries = [entry for schedule in schedules for entry in schedule]
+        shows = [i.get("show") or (i.get("_embedded") or {}).get("show") for i in entries]
         shows = unique_by([s for s in shows if _has_poster(s)], lambda s: str(s["id"]))
         shows.sort(key=lambda s: s.get("weight") or 0, reverse=True)
         return [parse_show(s) for s in shows]

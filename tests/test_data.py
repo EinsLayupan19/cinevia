@@ -92,6 +92,13 @@ class HttpTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_tv_schedule_retries_after_a_complete_outage(self):
+        with patch.object(tvmaze, "map_limit", side_effect=[[None, None], [[], None]]) as fetch:
+            with self.assertRaises(tvmaze.FetchError):
+                tvmaze.scheduled_shows("2099-01-01")
+            self.assertEqual(tvmaze.scheduled_shows("2099-01-01"), [])
+            self.assertEqual(fetch.call_count, 2)
+
     def test_show_details_uses_available_art_and_cast(self):
         reply = {"_embedded": {
             "images": [
