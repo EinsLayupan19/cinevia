@@ -1,5 +1,6 @@
 import unittest
 from datetime import date, datetime
+from unittest.mock import patch
 
 from cinevia.data import catalog
 from cinevia.data.catalog import OLDER, Filters, apply_filters, buckets_of, matches_query, merge_titles, year_options
@@ -122,6 +123,19 @@ def movie(id_: str, genres: list[str], popularity: float) -> Title:
 
 
 class CatalogTests(unittest.TestCase):
+    def test_discover_search_survives_a_catalog_outage(self):
+        show = Title(id="t:1", kind="tv", source_id=1, title="Example")
+        with patch.object(catalog, "everything", side_effect=catalog.FetchError("offline")), \
+             patch.object(catalog.tvmaze, "search_shows", return_value=[show]) as search:
+            self.assertEqual(catalog.discover_pool(" Example "), [show])
+            search.assert_called_once_with("Example")
+
+    def test_discover_search_reports_a_complete_outage(self):
+        with patch.object(catalog, "everything", side_effect=catalog.FetchError("offline")), \
+             patch.object(catalog.tvmaze, "search_shows", side_effect=catalog.FetchError("offline")):
+            with self.assertRaises(catalog.FetchError):
+                catalog.discover_pool("Example")
+
     def test_merge_keeps_genres_and_best_rank(self):
         merged = merge_titles([[movie("m:1", ["Drama"], 990)], [movie("m:1", ["Thriller"], 999), movie("m:2", [], 1)]])
         self.assertEqual(len(merged), 2)

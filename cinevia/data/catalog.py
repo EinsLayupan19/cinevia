@@ -84,12 +84,13 @@ def discover_pool(query: str) -> list[Title]:
     q = query.strip()
     if not q:
         return everything()
-    local = [t for t in everything() if matches_query(t, q)]
-    try:
-        shows = tvmaze.search_shows(q)
-    except FetchError:
-        shows = []
-    return unique_by([*local, *shows], lambda t: t.id)
+    lists = _settled(
+        lambda: [t for t in everything() if matches_query(t, q)],
+        lambda: tvmaze.search_shows(q),
+    )
+    if not lists:
+        raise FetchError("Search unavailable. Check your connection.")
+    return unique_by([title for group in lists for title in group], lambda t: t.id)
 
 
 def details(t: Title) -> dict:
