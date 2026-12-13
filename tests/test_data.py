@@ -7,7 +7,7 @@ from cinevia.data.catalog import OLDER, Filters, apply_filters, buckets_of, matc
 from cinevia.data.itunes import artwork, parse_lookup_movie, parse_movie_entry
 from cinevia.data.models import Title
 from cinevia.data.tvmaze import parse_show
-from cinevia.data.util import format_runtime, format_when, normalize_name, strip_html
+from cinevia.data.util import format_runtime, format_when, normalize_name, strip_html, today_iso
 
 ART = "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/f3/a5/2000x3000_Verity.jpg/115x170bb.png"
 
@@ -49,6 +49,13 @@ MAZE_SHOW = {
 
 
 class UtilTests(unittest.TestCase):
+    def test_tv_schedule_uses_calendar_offsets(self):
+        with patch("cinevia.data.util.date") as calendar:
+            calendar.today.return_value = date(2028, 3, 1)
+            self.assertEqual(today_iso(-1), "2028-02-29")
+            self.assertEqual(today_iso(), "2028-03-01")
+            self.assertEqual(today_iso(1), "2028-03-02")
+
     def test_strip_html(self):
         self.assertEqual(strip_html("<p>Tom &amp; Jerry&#39;s <i>chase</i></p>"), "Tom & Jerry's chase")
         self.assertEqual(strip_html(None), "")

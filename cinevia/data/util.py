@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import html
 import re
-import time
 from collections.abc import Callable, Iterable
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -64,4 +63,4 @@ def format_when(ts: float, now: datetime | None = None) -> str:
 
 
 def today_iso(days_from_today: int = 0) -> str:
-    return datetime.fromtimestamp(time.time() + days_from_today * 86_400).strftime("%Y-%m-%d")
+    return (date.today() + timedelta(days=days_from_today)).isoformat()
