@@ -17,12 +17,13 @@ class SnakeGame:
         self.direction: Cell = (1, 0)
         self._next: Cell = self.direction
         self.score = 0
-        self.alive = True
         self.food = self._place_food()
+        self.won = self.food is None
+        self.alive = not self.won
 
-    def _place_food(self) -> Cell:
+    def _place_food(self) -> Cell | None:
         free = [(x, y) for x in range(self.width) for y in range(self.height) if (x, y) not in self.body]
-        return self.rng.choice(free) if free else self.body[0]
+        return self.rng.choice(free) if free else None
 
     def turn(self, direction: Cell) -> None:
         # A U-turn would run straight into the neck, so it is ignored.
@@ -44,3 +45,6 @@ class SnakeGame:
         if eating:
             self.score += 1
             self.food = self._place_food()
+            if self.food is None:
+                self.won = True
+                self.alive = False

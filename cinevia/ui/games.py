@@ -213,19 +213,21 @@ class SnakeBoard(QWidget):
         for x in range(self.COLS):
             for y in range(self.ROWS):
                 p.drawEllipse(QPointF(x * c + c / 2, y * c + c / 2), 1.2, 1.2)
-        fx, fy = self.game.food
-        p.setBrush(theme.color("star"))
-        p.drawEllipse(QRectF(fx * c + 6, fy * c + 6, c - 12, c - 12))
+        if self.game.food is not None:
+            fx, fy = self.game.food
+            p.setBrush(theme.color("star"))
+            p.drawEllipse(QRectF(fx * c + 6, fy * c + 6, c - 12, c - 12))
         red = theme.color("red")
         for i, (x, y) in enumerate(self.game.body):
             col = QColor(red)
             col.setAlphaF(1.0 if i == 0 else max(0.45, 0.9 - i * 0.02))
             p.setBrush(col)
             p.drawRoundedRect(QRectF(x * c + 2, y * c + 2, c - 4, c - 4), 6, 6)
+        finish_text = "Board cleared" if self.game.won else "Game over"
         message = {
             "ready": ("Press an arrow key to start", "Eat the yellow dots to grow"),
             "paused": ("Paused", "Press Space or an arrow key to keep going"),
-            "over": (f"Game over · {self.game.score} {'point' if self.game.score == 1 else 'points'}",
+            "over": (f"{finish_text} · {self.game.score} {'point' if self.game.score == 1 else 'points'}",
                      "Press Enter or New game to play again"),
         }.get(self.state)
         if message:

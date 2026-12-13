@@ -125,6 +125,19 @@ class ScoreTests(unittest.TestCase):
 
 
 class SnakeTests(unittest.TestCase):
+    def test_last_free_cell_finishes_the_round(self):
+        game = SnakeGame(4, 2)
+        game.body = [(2, 0), (1, 0), (0, 0), (0, 1), (1, 1), (2, 1), (3, 1)]
+        game.food = (3, 0)
+        game.step()
+        self.assertTrue(game.won)
+        self.assertFalse(game.alive)
+        self.assertIsNone(game.food)
+        self.assertEqual(game.score, 1)
+        self.assertEqual(len(game.body), 8)
+        game.step()
+        self.assertEqual(game.score, 1)
+
     def test_moves_and_grows_when_eating(self):
         g = SnakeGame(10, 8, rng=random.Random(1))
         head = g.body[0]
