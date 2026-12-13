@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html
 import re
+import unicodedata
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from typing import TypeVar
@@ -18,9 +19,9 @@ def strip_html(text: str | None) -> str:
 
 def normalize_name(name: str) -> str:
     """Loose key for matching a show across sources ("FROM" vs "From")."""
-    s = name.lower().replace("&", "and")
+    s = unicodedata.normalize("NFKD", name.casefold()).replace("&", "and")
     s = re.sub(r"^the\s+", "", s)
-    return re.sub(r"[^a-z0-9]+", "", s)
+    return "".join(char for char in s if char.isalnum())
 
 
 def year_of(date: str | None) -> int | None:

@@ -49,6 +49,11 @@ MAZE_SHOW = {
 
 
 class UtilTests(unittest.TestCase):
+    def test_cross_source_title_matching_keeps_letters_and_normalizes_accents(self):
+        self.assertEqual(normalize_name("Café & Thé"), normalize_name("Cafe and The"))
+        self.assertEqual(normalize_name("東京・ドラマ"), "東京トラマ")
+        self.assertNotEqual(normalize_name("東京"), normalize_name("大阪"))
+
     def test_tv_schedule_uses_calendar_offsets(self):
         with patch("cinevia.data.util.date") as calendar:
             calendar.today.return_value = date(2028, 3, 1)
