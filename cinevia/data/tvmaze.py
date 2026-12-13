@@ -125,10 +125,15 @@ def show_details(show_id: int) -> dict:
     def load() -> dict:
         show = get_json(f"{BASE}/shows/{show_id}?embed[]=images&embed[]=cast") or {}
         embedded = show.get("_embedded") or {}
-        bg = next((i for i in embedded.get("images", []) if i.get("type") == "background"), None)
-        return {
-            "backdrop": bg["resolutions"]["original"]["url"] if bg else None,
-            "cast": [c["person"]["name"] for c in embedded.get("cast", [])[:6]],
-        }
+        backdrop = None
+        for image in embedded.get("images") or []:
+            if image.get("type") != "background":
+                continue
+            original = (image.get("resolutions") or {}).get("original") or {}
+            if original.get("url"):
+                backdrop = original["url"]
+                break
+        cast = [(credit.get("person") or {}).get("name") for credit in embedded.get("cast") or []]
+        return {"backdrop": backdrop, "cast": [name for name in cast if name][:6]}
 
     return cached(f"tv-details:{show_id}", load)

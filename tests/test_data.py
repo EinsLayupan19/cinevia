@@ -2,7 +2,7 @@ import unittest
 from datetime import date, datetime
 from unittest.mock import patch
 
-from cinevia.data import catalog
+from cinevia.data import catalog, tvmaze
 from cinevia.data.catalog import OLDER, Filters, apply_filters, buckets_of, matches_query, merge_titles, year_options
 from cinevia.data.itunes import artwork, parse_lookup_movie, parse_movie_entry
 from cinevia.data.models import Title
@@ -72,6 +72,24 @@ class UtilTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_show_details_uses_available_art_and_cast(self):
+        reply = {"_embedded": {
+            "images": [
+                {"type": "background", "resolutions": {}},
+                {"type": "background", "resolutions": {"original": {"url": "https://example.test/art"}}},
+            ],
+            "cast": [{"person": None}, {"person": {"name": "Lead Actor"}}],
+        }}
+        with patch.object(tvmaze, "get_json", return_value=reply):
+            self.assertEqual(tvmaze.show_details(10001), {
+                "backdrop": "https://example.test/art", "cast": ["Lead Actor"],
+            })
+
+    def test_show_details_lists_cast_without_a_usable_backdrop(self):
+        reply = {"_embedded": {"images": None, "cast": [{"person": {"name": "Lead Actor"}}]}}
+        with patch.object(tvmaze, "get_json", return_value=reply):
+            self.assertEqual(tvmaze.show_details(10002), {"backdrop": None, "cast": ["Lead Actor"]})
+
     def test_artwork_resize(self):
         self.assertTrue(artwork(ART, 400, 600).endswith("2000x3000_Verity.jpg/400x600bb.jpg"))
         self.assertTrue(artwork(ART, 1600, 900, "cc").endswith("/1600x900cc.jpg"))
