@@ -161,6 +161,12 @@ def movie(id_: str, genres: list[str], popularity: float) -> Title:
 
 
 class CatalogTests(unittest.TestCase):
+    def test_query_matches_unicode_titles_and_credits(self):
+        title = Title(id="m:1", kind="movie", source_id=1, title="Die Straße", credit="Groß")
+        self.assertTrue(matches_query(title, "STRASSE"))
+        self.assertTrue(matches_query(title, "gross"))
+        self.assertFalse(matches_query(title, "other"))
+
     def test_discover_search_survives_a_catalog_outage(self):
         show = Title(id="t:1", kind="tv", source_id=1, title="Example")
         with patch.object(catalog, "everything", side_effect=catalog.FetchError("offline")), \

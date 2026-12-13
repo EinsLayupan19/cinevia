@@ -75,8 +75,8 @@ def everything() -> list[Title]:
 
 
 def matches_query(t: Title, q: str) -> bool:
-    needle = q.strip().lower()
-    return bool(needle) and (needle in t.title.lower() or needle in (t.credit or "").lower())
+    needle = q.strip().casefold()
+    return bool(needle) and (needle in t.title.casefold() or needle in (t.credit or "").casefold())
 
 
 def discover_pool(query: str) -> list[Title]:
