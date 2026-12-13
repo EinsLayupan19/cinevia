@@ -2,7 +2,7 @@ import unittest
 from datetime import date, datetime
 from unittest.mock import patch
 
-from cinevia.data import catalog, tvmaze
+from cinevia.data import catalog, http, tvmaze
 from cinevia.data.catalog import OLDER, Filters, apply_filters, buckets_of, matches_query, merge_titles, year_options
 from cinevia.data.itunes import artwork, parse_lookup_movie, parse_movie_entry
 from cinevia.data.models import Title
@@ -69,6 +69,19 @@ class UtilTests(unittest.TestCase):
         self.assertEqual(format_when(datetime(2026, 11, 2, 10, 2).timestamp(), now), "Today, 10:02 AM")
         self.assertEqual(format_when(datetime(2026, 11, 1, 21, 41).timestamp(), now), "Yesterday, 9:41 PM")
         self.assertEqual(format_when(datetime(2026, 3, 18, 18, 10).timestamp(), now), "Mar 18, 6:10 PM")
+
+
+class HttpTests(unittest.TestCase):
+    def test_get_json_wraps_invalid_text_and_gzip(self):
+        for encoding, body in [("", bytes([255])), ("gzip", b"bad gzip"), ("", b"{")]:
+            with self.subTest(encoding=encoding, body=body), \
+                 patch.object(http, "_read_disk", return_value=None), \
+                 patch.object(http.urllib.request, "urlopen") as open_url:
+                response = open_url.return_value.__enter__.return_value
+                response.headers = {"Content-Encoding": encoding}
+                response.read.return_value = body
+                with self.assertRaisesRegex(http.FetchError, "unreadable data"):
+                    http.get_json("https://example.test/catalog")
 
 
 class ParserTests(unittest.TestCase):

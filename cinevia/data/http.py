@@ -96,7 +96,9 @@ def get_json(url: str) -> object:
             if e.code == 404:
                 return None
             raise FetchError(f"Request failed ({e.code})") from e
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        except (UnicodeDecodeError, json.JSONDecodeError, gzip.BadGzipFile, EOFError) as e:
+            raise FetchError("The server returned unreadable data.") from e
+        except (urllib.error.URLError, TimeoutError) as e:
             raise FetchError("Couldn't reach the server. Check your connection.") from e
     raise FetchError("The server is busy. Try again in a moment.")
 
