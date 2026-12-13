@@ -148,6 +148,19 @@ class SnakeTests(unittest.TestCase):
 
 
 class MemoryTests(unittest.TestCase):
+    def test_invalid_flips_keep_a_mismatch_visible(self):
+        game = MemoryGame(["a", "b"], rng=random.Random(0))
+        first, second = next(
+            (i, j) for i, face in enumerate(game.faces)
+            for j, other in enumerate(game.faces) if face != other
+        )
+        self.assertEqual(game.flip(first), "first")
+        self.assertEqual(game.flip(second), "miss")
+        self.assertIsNone(game.flip(first))
+        self.assertIsNone(game.flip(-1))
+        self.assertEqual(game.open, {first, second})
+        self.assertEqual(game.moves, 1)
+
     def test_pairs_match_and_count_moves(self):
         g = MemoryGame(["a", "b"], rng=random.Random(0))
         a1, a2 = [i for i, f in enumerate(g.faces) if f == "a"]

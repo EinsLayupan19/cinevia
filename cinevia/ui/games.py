@@ -284,8 +284,10 @@ class MemoryBoard(QWidget):
     def _flip(self, i: int) -> None:
         if i < 0 or self.game.done:
             return
-        self.hide_timer.stop()
         result = self.game.flip(i)
+        if result is None:
+            return
+        self.hide_timer.stop()
         if result in ("match", "miss"):
             self.score_changed.emit(self.game.moves)
         if result == "miss":

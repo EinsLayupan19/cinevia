@@ -22,10 +22,10 @@ class MemoryGame:
 
     def flip(self, i: int) -> str | None:
         """Returns "first", "match" or "miss"; None when the click does nothing."""
-        if len(self.open) == 2:
-            self.hide_misses()  # the player clicked on before the miss closed by itself
         if i in self.open or i in self.matched or not 0 <= i < len(self.faces):
             return None
+        if len(self.open) == 2:
+            self.hide_misses()
         self.open.add(i)
         if len(self.open) == 1:
             return "first"
