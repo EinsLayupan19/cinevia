@@ -9,10 +9,12 @@ Cell = tuple[int, int]
 
 class SnakeGame:
     def __init__(self, width: int = 24, height: int = 16, rng: random.Random | None = None) -> None:
+        if width < 3 or height < 1:
+            raise ValueError("Snake needs a board at least 3 cells wide and 1 cell tall")
         self.width = width
         self.height = height
         self.rng = rng or random.Random()
-        x, y = width // 2, height // 2
+        x, y = max(2, width // 2), height // 2
         self.body: list[Cell] = [(x, y), (x - 1, y), (x - 2, y)]  # head first
         self.direction: Cell = (1, 0)
         self._next: Cell = self.direction

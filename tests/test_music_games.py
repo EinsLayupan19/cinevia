@@ -125,6 +125,15 @@ class ScoreTests(unittest.TestCase):
 
 
 class SnakeTests(unittest.TestCase):
+    def test_narrow_boards_keep_the_starting_body_inside_the_grid(self):
+        game = SnakeGame(3, 1)
+        self.assertEqual(game.body, [(2, 0), (1, 0), (0, 0)])
+        self.assertTrue(game.won)
+        with self.assertRaises(ValueError):
+            SnakeGame(2, 6)
+        with self.assertRaises(ValueError):
+            SnakeGame(6, 0)
+
     def test_last_free_cell_finishes_the_round(self):
         game = SnakeGame(4, 2)
         game.body = [(2, 0), (1, 0), (0, 0), (0, 1), (1, 1), (2, 1), (3, 1)]
