@@ -84,6 +84,15 @@ class UtilTests(unittest.TestCase):
 
 
 class HttpTests(unittest.TestCase):
+    def test_preview_probes_only_treat_missing_responses_as_absent(self):
+        url = "https://example.test/preview.webm"
+        missing = http.urllib.error.HTTPError(url, 404, "Not found", {}, None)
+        busy = http.urllib.error.HTTPError(url, 503, "Unavailable", {}, None)
+        with patch.object(http.urllib.request, "urlopen", side_effect=[missing, busy]):
+            self.assertFalse(http.url_exists(url))
+            with self.assertRaisesRegex(http.FetchError, "503"):
+                http.url_exists(url)
+
     def test_corrupt_gzip_stream_becomes_a_fetch_error(self):
         with patch.object(http, "_read_disk", return_value=None), \
              patch.object(http.urllib.request, "urlopen") as open_url, \

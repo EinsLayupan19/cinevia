@@ -110,8 +110,10 @@ def url_exists(url: str) -> bool:
     try:
         with urllib.request.urlopen(req, timeout=20, context=_TLS) as res:
             return 200 <= res.status < 300
-    except urllib.error.HTTPError:
-        return False
+    except urllib.error.HTTPError as e:
+        if e.code in (404, 410):
+            return False
+        raise FetchError(f"Could not check the preview ({e.code}).") from e
     except (urllib.error.URLError, TimeoutError) as e:
         raise FetchError("Couldn't reach the server. Check your connection.") from e
 
