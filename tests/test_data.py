@@ -138,6 +138,14 @@ class HttpTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_tv_library_fetches_dates_from_the_same_calendar_day_as_its_cache_key(self):
+        with patch.object(tvmaze, "today_iso", side_effect=["2099-03-01", "2099-03-02"]) as calendar, \
+             patch.object(tvmaze, "trending_shows", return_value=[]), \
+             patch.object(tvmaze, "scheduled_shows", return_value=[]) as schedule:
+            self.assertEqual(tvmaze.show_library(), [])
+            calendar.assert_called_once_with()
+            self.assertEqual([args.args[0] for args in schedule.call_args_list], ["2099-03-01", "2099-02-28"])
+
     def test_tv_schedule_skips_incomplete_rows_without_hiding_other_shows(self):
         show = {"id": 666, "name": "Example", "image": {"medium": "https://example.test/poster"}}
         rows = [None, {"_embedded": []}, {"show": {"image": "not an image record"}},

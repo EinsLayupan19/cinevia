@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from urllib.parse import quote
 
 from .http import FetchError, cached, get_json, map_limit
@@ -94,9 +95,12 @@ def airing_today(limit: int = 30) -> list[Title]:
 def show_library() -> list[Title]:
     """Trending shows plus everything that aired yesterday or today, minus obscure entries."""
 
+    today = today_iso()
+    yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
+
     def load() -> list[Title]:
         lists = []
-        for fn in (trending_shows, lambda: scheduled_shows(today_iso()), lambda: scheduled_shows(today_iso(-1))):
+        for fn in (trending_shows, lambda: scheduled_shows(today), lambda: scheduled_shows(yesterday)):
             try:
                 lists.append(fn())
             except FetchError:
@@ -106,7 +110,7 @@ def show_library() -> list[Title]:
         pool = unique_by([t for lst in lists for t in lst], lambda t: t.id)
         return sorted([t for t in pool if t.popularity >= 60], key=lambda t: t.popularity, reverse=True)
 
-    return cached(f"tv-library:{today_iso()}", load)
+    return cached(f"tv-library:{today}", load)
 
 
 def search_shows(query: str) -> list[Title]:
