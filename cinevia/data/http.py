@@ -133,17 +133,17 @@ def cached(key: str, load: Callable[[], T]) -> T:
     """Runs ``load`` once per key for half an hour; concurrent callers share one request."""
     with _guard:
         hit = _cache.get(key)
-        if hit and time.time() - hit[0] < TTL_SECONDS:
+        if hit and time.monotonic() - hit[0] < TTL_SECONDS:
             return hit[1]  # type: ignore[return-value]
         lock = _locks.setdefault(key, threading.Lock())
     with lock:
         with _guard:
             hit = _cache.get(key)
-            if hit and time.time() - hit[0] < TTL_SECONDS:
+            if hit and time.monotonic() - hit[0] < TTL_SECONDS:
                 return hit[1]  # type: ignore[return-value]
         value = load()
         with _guard:
-            _cache[key] = (time.time(), value)
+            _cache[key] = (time.monotonic(), value)
         return value
 
 

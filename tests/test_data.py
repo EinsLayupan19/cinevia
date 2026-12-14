@@ -86,6 +86,16 @@ class UtilTests(unittest.TestCase):
 
 
 class HttpTests(unittest.TestCase):
+    def test_memory_cache_expires_even_when_wall_clock_goes_back(self):
+        with patch.object(http, "_cache", {}), patch.object(http.time, "monotonic") as elapsed, \
+             patch.object(http.time, "time") as clock:
+            elapsed.return_value = 10
+            clock.return_value = 100000
+            self.assertEqual(http.cached("catalog", lambda: "first"), "first")
+            elapsed.return_value += http.TTL_SECONDS + 1
+            clock.return_value -= 3600
+            self.assertEqual(http.cached("catalog", lambda: "new"), "new")
+
     def test_failed_cache_replacement_preserves_the_last_complete_file(self):
         url = "https://example.test/catalog"
         with TemporaryDirectory() as folder, patch.object(http, "DISK_DIR", Path(folder)):
