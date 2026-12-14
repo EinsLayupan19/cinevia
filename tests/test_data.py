@@ -1,5 +1,7 @@
 import unittest
 from datetime import date, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from cinevia.data import catalog, http, tvmaze
@@ -84,6 +86,15 @@ class UtilTests(unittest.TestCase):
 
 
 class HttpTests(unittest.TestCase):
+    def test_failed_cache_replacement_preserves_the_last_complete_file(self):
+        url = "https://example.test/catalog"
+        with TemporaryDirectory() as folder, patch.object(http, "DISK_DIR", Path(folder)):
+            http._write_disk(url, {"version": 1})
+            with patch.object(Path, "replace", side_effect=OSError("interrupted")):
+                http._write_disk(url, {"version": 2})
+            self.assertEqual(http._read_disk(url), {"version": 1})
+            self.assertEqual(list(Path(folder).iterdir()), [http._disk_path(url)])
+
     def test_preview_probes_only_treat_missing_responses_as_absent(self):
         url = "https://example.test/preview.webm"
         missing = http.urllib.error.HTTPError(url, 404, "Not found", {}, None)

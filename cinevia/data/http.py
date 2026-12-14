@@ -14,6 +14,7 @@ import zlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import TypeVar
 
 T = TypeVar("T")
@@ -66,11 +67,21 @@ def _read_disk(url: str) -> object | None:
 
 
 def _write_disk(url: str, data: object) -> None:
+    temporary = None
     try:
         DISK_DIR.mkdir(parents=True, exist_ok=True)
-        _disk_path(url).write_text(json.dumps(data), "utf-8")
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=DISK_DIR, delete=False) as stream:
+            temporary = Path(stream.name)
+            json.dump(data, stream)
+        temporary.replace(_disk_path(url))
     except OSError:
-        pass  # caching is an optimization; never fail a request over it
+        pass
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
 
 
 def get_json(url: str) -> object:
