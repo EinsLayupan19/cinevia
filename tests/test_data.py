@@ -84,6 +84,17 @@ class UtilTests(unittest.TestCase):
 
 
 class HttpTests(unittest.TestCase):
+    def test_corrupt_gzip_stream_becomes_a_fetch_error(self):
+        with patch.object(http, "_read_disk", return_value=None), \
+             patch.object(http.urllib.request, "urlopen") as open_url, \
+             patch.object(http.gzip, "decompress", side_effect=http.zlib.error("bad deflate stream")) as unzip:
+            response = open_url.return_value.__enter__.return_value
+            response.headers = {"Content-Encoding": "GZip"}
+            response.read.return_value = b"compressed bytes"
+            with self.assertRaisesRegex(http.FetchError, "unreadable data"):
+                http.get_json("https://example.test/compressed")
+            unzip.assert_called_once()
+
     def test_get_json_wraps_invalid_text_and_gzip(self):
         for encoding, body in [("", bytes([255])), ("gzip", b"bad gzip"), ("", b"{")]:
             with self.subTest(encoding=encoding, body=body), \

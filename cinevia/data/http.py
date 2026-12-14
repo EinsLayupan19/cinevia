@@ -10,6 +10,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import zlib
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -84,7 +85,7 @@ def get_json(url: str) -> object:
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT, context=_TLS) as res:
                 body = res.read()
-                if res.headers.get("Content-Encoding") == "gzip":
+                if (res.headers.get("Content-Encoding") or "").strip().lower() == "gzip":
                     body = gzip.decompress(body)
                 data = json.loads(body.decode("utf-8"))
                 _write_disk(url, data)
@@ -96,7 +97,7 @@ def get_json(url: str) -> object:
             if e.code == 404:
                 return None
             raise FetchError(f"Request failed ({e.code})") from e
-        except (UnicodeDecodeError, json.JSONDecodeError, gzip.BadGzipFile, EOFError) as e:
+        except (UnicodeDecodeError, json.JSONDecodeError, gzip.BadGzipFile, EOFError, zlib.error) as e:
             raise FetchError("The server returned unreadable data.") from e
         except (urllib.error.URLError, TimeoutError) as e:
             raise FetchError("Couldn't reach the server. Check your connection.") from e
