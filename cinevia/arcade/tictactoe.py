@@ -50,7 +50,7 @@ class TicTacToe:
         self.result: str | None = None
 
     def play(self, i: int) -> bool:
-        if self.result or self.board[i] != " ":
+        if self.result or not 0 <= i < len(self.board) or self.board[i] != " ":
             return False
         self.board[i] = self.turn
         self.turn = "O" if self.turn == "X" else "X"

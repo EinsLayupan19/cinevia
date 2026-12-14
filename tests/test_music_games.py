@@ -204,6 +204,13 @@ class MemoryTests(unittest.TestCase):
 
 
 class TicTacToeTests(unittest.TestCase):
+    def test_moves_outside_the_board_leave_the_game_unchanged(self):
+        game = TicTacToe()
+        self.assertFalse(game.play(-1))
+        self.assertFalse(game.play(9))
+        self.assertEqual(game.board, [" "] * 9)
+        self.assertEqual(game.turn, "X")
+
     def test_winner(self):
         self.assertEqual(winner(list("XXXOO    ")), "X")
         self.assertEqual(winner(list("XOXXOOOXX")), "draw")
