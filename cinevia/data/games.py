@@ -4,7 +4,7 @@ because Cinevia keeps everything inside its own window."""
 
 from __future__ import annotations
 
-from .http import cached, get_json, url_exists
+from .http import FetchError, cached, get_json, url_exists
 from .models import Title
 from .util import year_of
 
@@ -54,8 +54,18 @@ def all_games() -> list[Title]:
     """Every live game, most played first (about 400)."""
 
     def load() -> list[Title]:
-        data = get_json(f"{BASE}/games?sort-by=popularity") or []
-        return [parse_game(g, i) for i, g in enumerate(data) if g.get("id") and g.get("title")]
+        data = get_json(f"{BASE}/games?sort-by=popularity")
+        if not isinstance(data, list):
+            raise FetchError("The game catalog was not available.")
+        titles = []
+        for rank, entry in enumerate(data):
+            if not isinstance(entry, dict) or not entry.get("id") or not entry.get("title"):
+                continue
+            try:
+                titles.append(parse_game(entry, rank))
+            except (TypeError, ValueError, AttributeError):
+                continue
+        return titles
 
     return cached("games:all", load)
 

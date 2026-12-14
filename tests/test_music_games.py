@@ -1,12 +1,13 @@
 import random
 import unittest
+from unittest.mock import patch
 
 from cinevia import db
 from cinevia.arcade.memory import MemoryGame
 from cinevia.arcade.snake import SnakeGame
 from cinevia.arcade.tictactoe import TicTacToe, winner
 from cinevia.auth import Accounts
-from cinevia.data import catalog
+from cinevia.data import catalog, games
 from cinevia.data.games import group_of, parse_game
 from cinevia.data.music import parse_search_song, parse_song_entry
 
@@ -77,6 +78,15 @@ class MusicParsingTests(unittest.TestCase):
 
 
 class GameParsingTests(unittest.TestCase):
+    def test_game_catalog_ignores_invalid_rows_and_retries_unavailable_feeds(self):
+        good = {"id": 4, "title": "Example"}
+        rows = [None, {"id": "unknown", "title": "Invalid"}, {"id": 5, "title": 7}, good]
+        with patch.object(games, "cached", side_effect=lambda key, load: load()), \
+             patch.object(games, "get_json", side_effect=[{"status": 503}, rows]):
+            with self.assertRaises(games.FetchError):
+                games.all_games()
+            self.assertEqual([title.id for title in games.all_games()], ["g:4"])
+
     def test_game_fields(self):
         g = parse_game(GAME, 3)
         self.assertEqual((g.id, g.kind, g.title, g.year), ("g:452", "game", "Call Of Duty: Warzone", 2020))
