@@ -138,6 +138,13 @@ class HttpTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_tv_schedule_skips_incomplete_rows_without_hiding_other_shows(self):
+        show = {"id": 666, "name": "Example", "image": {"medium": "https://example.test/poster"}}
+        rows = [None, {"_embedded": []}, {"show": {"image": "not an image record"}},
+                {"_embedded": {"show": show}}]
+        with patch.object(tvmaze, "get_json", return_value=rows):
+            self.assertEqual([title.id for title in tvmaze.scheduled_shows("2099-02-02")], ["t:666"])
+
     def test_tv_schedule_keeps_successful_feed_when_the_other_raises(self):
         episode = {"_embedded": {"show": {
             "id": 520, "name": "Example", "image": {"medium": "https://example.test/poster"},

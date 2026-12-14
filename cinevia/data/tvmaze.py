@@ -74,9 +74,13 @@ def scheduled_shows(date: str) -> list[Title]:
         schedules = [feed for feed in feeds if isinstance(feed, list)]
         if not schedules:
             raise FetchError("Couldn't reach the TV schedules. Check your connection.")
-        entries = [entry for schedule in schedules for entry in schedule]
-        shows = [i.get("show") or (i.get("_embedded") or {}).get("show") for i in entries]
-        shows = unique_by([s for s in shows if _has_poster(s)], lambda s: str(s["id"]))
+        shows = []
+        for entry in (item for schedule in schedules for item in schedule if isinstance(item, dict)):
+            embedded = entry.get("_embedded")
+            show = entry.get("show") or (embedded.get("show") if isinstance(embedded, dict) else None)
+            if isinstance(show, dict) and type(show.get("id")) is int and isinstance(show.get("image"), dict) and _has_poster(show):
+                shows.append(show)
+        shows = unique_by(shows, lambda show: str(show["id"]))
         shows.sort(key=lambda s: s.get("weight") or 0, reverse=True)
         return [parse_show(s) for s in shows]
 
