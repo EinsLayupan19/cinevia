@@ -97,6 +97,19 @@ class HttpTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_tv_schedule_keeps_successful_feed_when_the_other_raises(self):
+        episode = {"_embedded": {"show": {
+            "id": 520, "name": "Example", "image": {"medium": "https://example.test/poster"},
+        }}}
+
+        def fetch(url):
+            if "country=US" in url:
+                raise tvmaze.FetchError("network unavailable")
+            return [episode]
+
+        with patch.object(tvmaze, "get_json", side_effect=fetch):
+            self.assertEqual([title.id for title in tvmaze.scheduled_shows("2099-02-01")], ["t:520"])
+
     def test_tv_schedule_retries_after_a_complete_outage(self):
         with patch.object(tvmaze, "map_limit", side_effect=[[None, None], [[], None]]) as fetch:
             with self.assertRaises(tvmaze.FetchError):

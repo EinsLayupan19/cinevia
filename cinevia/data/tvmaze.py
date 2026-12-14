@@ -62,8 +62,14 @@ def scheduled_shows(date: str) -> list[Title]:
     """Shows with an episode out on ``date`` (US networks plus worldwide streaming), most-followed first."""
 
     def load() -> list[Title]:
+        def fetch_feed(url: str) -> object:
+            try:
+                return get_json(url)
+            except FetchError:
+                return None
+
         feeds = map_limit(
-            [f"{BASE}/schedule?country=US&date={date}", f"{BASE}/schedule/web?date={date}"], 2, get_json,
+            [f"{BASE}/schedule?country=US&date={date}", f"{BASE}/schedule/web?date={date}"], 2, fetch_feed,
         )
         schedules = [feed for feed in feeds if isinstance(feed, list)]
         if not schedules:
