@@ -398,8 +398,8 @@ class TicTacToeBoard(QWidget):
                 self.cpu_timer.start()
 
     def _cpu(self) -> None:
-        if not self.game.result:
-            self.game.play(self.game.cpu_move())
+        move = self.game.cpu_move()
+        if move is not None and self.game.play(move):
             self._after_move()
 
     def _after_move(self) -> None:

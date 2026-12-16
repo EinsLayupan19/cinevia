@@ -239,6 +239,14 @@ class MemoryTests(unittest.TestCase):
 
 
 class TicTacToeTests(unittest.TestCase):
+    def test_finished_boards_do_not_offer_another_cpu_move(self):
+        for board in ("XOXXOOOXX", "XXXOO    "):
+            with self.subTest(board=board):
+                game = TicTacToe()
+                game.board = list(board)
+                self.assertIsNone(game.cpu_move())
+                self.assertEqual(game.board, list(board))
+
     def test_moves_outside_the_board_leave_the_game_unchanged(self):
         game = TicTacToe()
         self.assertFalse(game.play(-1))

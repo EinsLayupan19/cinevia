@@ -65,7 +65,9 @@ class TicTacToe:
                 return (a, b, c)[cells.index(" ")]
         return None
 
-    def cpu_move(self) -> int:
+    def cpu_move(self) -> int | None:
+        if self.result or winner(self.board):
+            return None
         free = [i for i in range(9) if self.board[i] == " "]
         win = self._finishing("O")
         if win is not None:
