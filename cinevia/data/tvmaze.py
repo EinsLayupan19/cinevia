@@ -117,14 +117,21 @@ def search_shows(query: str) -> list[Title]:
     q = query.strip().lower()
 
     def load() -> list[Title]:
-        data = get_json(f"{BASE}/search/shows?q={quote(q)}") or []
-        out = []
-        for r in data:
-            if _has_poster(r.get("show")):
-                t = parse_show(r["show"])
-                t.from_search = True
-                out.append(t)
-        return out
+        data = get_json(f"{BASE}/search/shows?q={quote(q)}")
+        if not isinstance(data, list):
+            raise FetchError("TV search did not return a list of results.")
+        titles = []
+        for row in data:
+            show = row.get("show") if isinstance(row, dict) else None
+            if not isinstance(show, dict) or not _has_poster(show):
+                continue
+            try:
+                title = parse_show(show)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+            title.from_search = True
+            titles.append(title)
+        return titles
 
     return cached(f"tv-search:{q}", load)
 

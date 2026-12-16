@@ -145,6 +145,17 @@ class HttpTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_tv_search_keeps_good_matches_after_invalid_rows(self):
+        good = {"id": 43, "name": "Example", "image": {"medium": "https://example.test/poster"}}
+        invalid = {**good, "id": "unknown"}
+        rows = [None, {"show": []}, {"show": invalid}, {"show": good}]
+        with patch.object(tvmaze, "get_json", side_effect=[{"error": "down"}, rows]):
+            with self.assertRaises(tvmaze.FetchError):
+                tvmaze.search_shows("partial TV results")
+            results = tvmaze.search_shows("partial TV results")
+        self.assertEqual([title.id for title in results], ["t:43"])
+        self.assertTrue(results[0].from_search)
+
     def test_movie_charts_retry_unavailable_feeds_and_keep_valid_rows(self):
         rows = [None, {"im:name": {"label": "Missing ID"}}, RSS_ENTRY]
         replies = [{"error": "down"}, {"feed": {"entry": rows}}]
