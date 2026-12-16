@@ -114,6 +114,8 @@ def title_by_id(title_id: str) -> Title | None:
 
 
 def more_like_this(t: Title) -> list[Title]:
+    if t.kind == "song":
+        return []
     if t.kind == "game":
         return games.more_like(t)
     pool = movie_library() if t.kind == "movie" else tvmaze.show_library()

@@ -242,6 +242,12 @@ def movie(id_: str, genres: list[str], popularity: float) -> Title:
 
 
 class CatalogTests(unittest.TestCase):
+    def test_saved_song_related_titles_do_not_request_tv_data(self):
+        song = Title(id="s:12", kind="song", source_id=12, title="Example")
+        with patch.object(catalog.tvmaze, "show_library") as shows:
+            self.assertEqual(catalog.more_like_this(song), [])
+            shows.assert_not_called()
+
     def test_query_matches_unicode_titles_and_credits(self):
         title = Title(id="m:1", kind="movie", source_id=1, title="Die Straße", credit="Groß")
         self.assertTrue(matches_query(title, "STRASSE"))
