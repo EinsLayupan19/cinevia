@@ -365,6 +365,17 @@ class AppleMetadataTests(unittest.TestCase):
             self.assertEqual(itunes.movie_details(21)["runtime_min"], 100)
             self.assertEqual(itunes.movie_details(22), {})
 
+    def test_season_preview_prioritizes_numbered_episodes_with_usable_previews(self):
+        def episode(url, number):
+            return {"kind": "tv-episode", "previewUrl": url, "trackNumber": number}
+
+        rows = [None, episode("unnumbered", None), episode("malformed", "1"),
+                episode(" \t ", 1), episode("third", 3), episode("second", 2)]
+        with patch.object(itunes, "get_json", return_value={"results": rows}):
+            self.assertEqual(itunes._season_preview(25), "second")
+        with patch.object(itunes, "get_json", return_value={"results": rows[:4]}):
+            self.assertEqual(itunes._season_preview(25), "unnumbered")
+
 
 if __name__ == "__main__":
     unittest.main()

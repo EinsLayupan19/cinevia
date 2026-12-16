@@ -172,9 +172,20 @@ def top_tv_seasons(limit: int = 40) -> list[TvChartEntry]:
 
 def _season_preview(collection_id: int) -> str | None:
     data = get_json(f"{BASE}/lookup?id={collection_id}&entity=tvEpisode&country=us&limit=50") or {}
-    episodes = [r for r in data.get("results", []) if r.get("kind") == "tv-episode" and r.get("previewUrl")]
-    episodes.sort(key=lambda r: r.get("trackNumber") or 0)
-    return episodes[0]["previewUrl"] if episodes else None
+    results = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(results, list):
+        return None
+
+    def episode_number(row: dict) -> int | float:
+        number = row.get("trackNumber")
+        return number if type(number) is int and number > 0 else float("inf")
+
+    episodes = [
+        row for row in results if isinstance(row, dict) and row.get("kind") == "tv-episode"
+        and isinstance(row.get("previewUrl"), str) and row["previewUrl"].strip()
+    ]
+    episode = min(episodes, key=episode_number, default=None)
+    return episode["previewUrl"] if episode else None
 
 
 def tv_teaser(show_name: str, collection_id: int | None = None) -> str | None:
