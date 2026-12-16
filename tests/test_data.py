@@ -279,6 +279,10 @@ class CatalogTests(unittest.TestCase):
 
 
 class FilterTests(unittest.TestCase):
+    def test_discover_filters_keep_casefolded_catalog_results(self):
+        film = Title(id="m:202", kind="movie", source_id=202, title="Die Straße")
+        self.assertEqual(apply_filters([film], Filters(query="STRASSE")), [film])
+
     today = date(2026, 11, 2)
 
     def setUp(self):

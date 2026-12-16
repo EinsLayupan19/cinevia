@@ -166,7 +166,7 @@ def popularity_score(t: Title) -> float:
 
 
 def apply_filters(items: list[Title], f: Filters, today: date | None = None) -> list[Title]:
-    q = f.query.strip().lower()
+    q = f.query.strip()
     oldest_listed = (today or date.today()).year - 4
     min_rating = 0 if f.rating == "Any Rating" else float(f.rating.rstrip("+"))
 
@@ -175,7 +175,7 @@ def apply_filters(items: list[Title], f: Filters, today: date | None = None) -> 
             return False
         if f.type == "TV Shows" and t.kind != "tv":
             return False
-        if q and q not in t.title.lower() and q not in (t.credit or "").lower() and not t.from_search:
+        if q and not t.from_search and not matches_query(t, q):
             return False
         if f.genre != "All Genres" and f.genre not in buckets_of(t):
             return False
