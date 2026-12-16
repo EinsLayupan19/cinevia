@@ -96,4 +96,4 @@ def search_songs(query: str, limit: int = 40) -> list[Title]:
         songs = (parse_search_song(r) for r in data.get("results", []))
         return [s for s in songs if s]
 
-    return cached(f"song-search:{q.lower()}", load)
+    return cached(f"song-search:{q.lower()}:{limit}", load)

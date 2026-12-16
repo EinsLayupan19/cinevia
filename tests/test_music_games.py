@@ -7,7 +7,7 @@ from cinevia.arcade.memory import MemoryGame
 from cinevia.arcade.snake import SnakeGame
 from cinevia.arcade.tictactoe import TicTacToe, winner
 from cinevia.auth import Accounts
-from cinevia.data import catalog, games
+from cinevia.data import catalog, games, music
 from cinevia.data.games import group_of, parse_game
 from cinevia.data.music import parse_search_song, parse_song_entry
 
@@ -56,6 +56,14 @@ GAME = {
 
 
 class MusicParsingTests(unittest.TestCase):
+    def test_music_search_does_not_reuse_a_smaller_requested_result_set(self):
+        track = {"kind": "song", "trackId": 111, "trackName": "Example", "previewUrl": PREVIEW}
+        with patch.object(music, "get_json", side_effect=[{"results": [track]}, {"results": []}]) as request:
+            self.assertEqual(len(music.search_songs("limit-specific demo", 1)), 1)
+            self.assertEqual(music.search_songs("limit-specific demo", 2), [])
+            self.assertIn("limit=1", request.call_args_list[0].args[0])
+            self.assertIn("limit=2", request.call_args_list[1].args[0])
+
     def test_chart_entry_becomes_a_song_with_its_preview(self):
         s = parse_song_entry(SONG_ENTRY, 0)
         self.assertEqual((s.id, s.kind, s.title, s.credit), ("s:6814997425", "song", "Patient Zero", "Taylor Swift"))
