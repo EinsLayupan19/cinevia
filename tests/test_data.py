@@ -384,6 +384,18 @@ class AppleMetadataTests(unittest.TestCase):
             self.assertEqual(itunes.tv_teaser("Other Show", 24), "preview-24")
             self.assertEqual(itunes.tv_teaser("24"), "preview-99")
 
+    def test_tv_chart_skips_bad_rows_without_changing_valid_rank(self):
+        valid = {"im:artist": {"label": "Example"}, "id": {"attributes": {"im:id": "27"}}}
+        missing_id = {"im:name": {"label": "Missing ID"}}
+        unnamed = {"id": {"attributes": {"im:id": "11"}}}
+        with patch.object(itunes, "get_json", return_value={"feed": {"entry": [None, missing_id, unnamed, valid]}}):
+            self.assertEqual(itunes.top_tv_seasons(), [itunes.TvChartEntry(3, "Example", 27)])
+
+    def test_tv_chart_reports_an_invalid_feed(self):
+        with patch.object(itunes, "get_json", return_value={"feed": None}):
+            with self.assertRaises(itunes.FetchError):
+                itunes.top_tv_seasons()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -159,13 +159,23 @@ def top_tv_seasons(limit: int = 40) -> list[TvChartEntry]:
     """Apple TV's best-selling TV seasons right now: our "trending" signal for TV."""
 
     def load() -> list[TvChartEntry]:
-        data = get_json(f"{BASE}/us/rss/toptvseasons/limit={limit}/json") or {}
-        out = []
-        for i, e in enumerate(_as_list(data.get("feed", {}).get("entry"))):
-            out.append(
-                TvChartEntry(i, _label(e, "im:artist") or _label(e, "im:name") or "", int(e["id"]["attributes"]["im:id"]))
-            )
-        return out
+        data = get_json(f"{BASE}/us/rss/toptvseasons/limit={limit}/json")
+        if not isinstance(data, dict) or not isinstance(data.get("feed"), dict):
+            raise FetchError("The Apple TV chart was not available.")
+        seasons = []
+        for rank, entry in enumerate(_as_list(data["feed"].get("entry"))):
+            if not isinstance(entry, dict):
+                continue
+            show_name = _label(entry, "im:artist") or _label(entry, "im:name")
+            if not isinstance(show_name, str) or not show_name.strip():
+                continue
+            try:
+                collection_id = int(entry["id"]["attributes"]["im:id"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if collection_id > 0:
+                seasons.append(TvChartEntry(rank, show_name, collection_id))
+        return seasons
 
     return cached(f"tv-chart:{limit}", load)
 
