@@ -5,7 +5,7 @@ from __future__ import annotations
 from urllib.parse import quote
 
 from .http import FetchError, cached, get_json
-from .itunes import BASE, _as_list, _label, artwork
+from .itunes import BASE, _as_list, _label, _parse_chart, artwork
 from .models import Title
 from .util import year_of
 
@@ -60,19 +60,7 @@ def top_songs(genre_id: int | None = None, limit: int = 50) -> list[Title]:
 
     def load() -> list[Title]:
         data = get_json(f"{BASE}/us/rss/topsongs/limit={limit}/{genre}json")
-        if not isinstance(data, dict) or not isinstance(data.get("feed"), dict):
-            raise FetchError("The music chart was not available.")
-        songs = []
-        for rank, entry in enumerate(_as_list(data["feed"].get("entry"))):
-            if not isinstance(entry, dict):
-                continue
-            try:
-                song = parse_song_entry(entry, rank)
-            except (KeyError, TypeError, ValueError, AttributeError):
-                continue
-            if song is not None:
-                songs.append(song)
-        return songs
+        return _parse_chart(data, parse_song_entry, "The music chart was not available.")
 
     return cached(f"songs:{genre_id or 'all'}:{limit}", load)
 

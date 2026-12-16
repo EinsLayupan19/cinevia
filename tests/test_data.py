@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from cinevia.data import catalog, http, tvmaze
+from cinevia.data import catalog, http, itunes, tvmaze
 from cinevia.data.catalog import OLDER, Filters, apply_filters, buckets_of, matches_query, merge_titles, year_options
 from cinevia.data.itunes import artwork, parse_lookup_movie, parse_movie_entry
 from cinevia.data.models import Title
@@ -145,6 +145,16 @@ class HttpTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_movie_charts_retry_unavailable_feeds_and_keep_valid_rows(self):
+        rows = [None, {"im:name": {"label": "Missing ID"}}, RSS_ENTRY]
+        replies = [{"error": "down"}, {"feed": {"entry": rows}}]
+        with patch.object(itunes, "get_json", side_effect=replies):
+            with self.assertRaises(itunes.FetchError):
+                itunes.top_movies(4321)
+            movies = itunes.top_movies(4321)
+        self.assertEqual([film.title for film in movies], ["Verity"])
+        self.assertEqual(movies[0].popularity, 998)
+
     def test_tv_library_fetches_dates_from_the_same_calendar_day_as_its_cache_key(self):
         with patch.object(tvmaze, "today_iso", side_effect=["2099-03-01", "2099-03-02"]) as calendar, \
              patch.object(tvmaze, "trending_shows", return_value=[]), \

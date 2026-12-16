@@ -4,10 +4,11 @@ and TV seasons whose episodes carry short preview clips. No key needed."""
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from .http import cached, get_json
+from .http import FetchError, cached, get_json
 from .models import Title
 from .util import normalize_name, year_of
 
@@ -74,12 +75,28 @@ def parse_movie_entry(entry: dict, rank: int) -> Title:
     )
 
 
+def _parse_chart(data: object, parse: Callable[[dict, int], Title | None], unavailable: str) -> list[Title]:
+    if not isinstance(data, dict) or not isinstance(data.get("feed"), dict):
+        raise FetchError(unavailable)
+    titles = []
+    for rank, entry in enumerate(_as_list(data["feed"].get("entry"))):
+        if not isinstance(entry, dict):
+            continue
+        try:
+            title = parse(entry, rank)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+        if title is not None and title.title:
+            titles.append(title)
+    return titles
+
+
 def top_movies(genre_id: int | None = None, limit: int = 50) -> list[Title]:
     genre = f"genre={genre_id}/" if genre_id else ""
 
     def load() -> list[Title]:
-        data = get_json(f"{BASE}/us/rss/topmovies/limit={limit}/{genre}json") or {}
-        return [parse_movie_entry(e, i) for i, e in enumerate(_as_list(data.get("feed", {}).get("entry")))]
+        data = get_json(f"{BASE}/us/rss/topmovies/limit={limit}/{genre}json")
+        return _parse_chart(data, parse_movie_entry, "The movie chart was not available.")
 
     return cached(f"movies:{genre_id or 'all'}:{limit}", load)
 
