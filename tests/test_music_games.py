@@ -160,6 +160,14 @@ class ScoreTests(unittest.TestCase):
 
 
 class SnakeTests(unittest.TestCase):
+    def test_invalid_directions_cannot_skip_cells_or_stop_the_snake(self):
+        for direction in ((0, 0), (1, 1), (2, 0)):
+            game = SnakeGame(8, 8)
+            head_x, head_y = game.body[0]
+            game.turn(direction)
+            game.step()
+            self.assertEqual(game.body[0], (head_x + 1, head_y))
+
     def test_narrow_boards_keep_the_starting_body_inside_the_grid(self):
         game = SnakeGame(3, 1)
         self.assertEqual(game.body, [(2, 0), (1, 0), (0, 0)])

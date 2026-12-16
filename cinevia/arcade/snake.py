@@ -28,6 +28,8 @@ class SnakeGame:
         return self.rng.choice(free) if free else None
 
     def turn(self, direction: Cell) -> None:
+        if direction not in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            return
         # A U-turn would run straight into the neck, so it is ignored.
         if (direction[0] + self.direction[0], direction[1] + self.direction[1]) != (0, 0):
             self._next = direction
