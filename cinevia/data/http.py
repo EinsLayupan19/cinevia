@@ -16,6 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import TypeVar
+from weakref import WeakValueDictionary
 
 T = TypeVar("T")
 
@@ -37,13 +38,14 @@ def _tls_context() -> ssl.SSLContext:
 _TLS = _tls_context()
 
 TTL_SECONDS = 30 * 60
+MAX_MEMORY_CACHE = 256
 DISK_TTL_SECONDS = 2 * 60 * 60
 DISK_DIR = Path(__file__).resolve().parents[2] / "data" / "http-cache"
 TIMEOUT = 60
 USER_AGENT = "Cinevia/1.0 (student project; desktop app)"
 
 _cache: dict[str, tuple[float, object]] = {}
-_locks: dict[str, threading.Lock] = {}
+_locks: WeakValueDictionary[str, threading.Lock] = WeakValueDictionary()
 _guard = threading.Lock()
 
 
@@ -143,7 +145,10 @@ def cached(key: str, load: Callable[[], T]) -> T:
                 return hit[1]  # type: ignore[return-value]
         value = load()
         with _guard:
+            _cache.pop(key, None)
             _cache[key] = (time.monotonic(), value)
+            if len(_cache) > MAX_MEMORY_CACHE:
+                _cache.pop(next(iter(_cache)))
         return value
 
 

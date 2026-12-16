@@ -86,6 +86,13 @@ class UtilTests(unittest.TestCase):
 
 
 class HttpTests(unittest.TestCase):
+    def test_catalog_cache_evicts_its_oldest_entry_at_capacity(self):
+        with patch.object(http, "_cache", {}), patch.object(http, "MAX_MEMORY_CACHE", 2):
+            for key in ("older", "middle", "recent"):
+                self.assertEqual(http.cached(key, lambda: key), key)
+            self.assertEqual(list(http._cache), ["middle", "recent"])
+            self.assertEqual(http.cached("older", lambda: "reloaded"), "reloaded")
+
     def test_memory_cache_expires_even_when_wall_clock_goes_back(self):
         with patch.object(http, "_cache", {}), patch.object(http.time, "monotonic") as elapsed, \
              patch.object(http.time, "time") as clock:
