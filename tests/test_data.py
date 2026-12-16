@@ -376,6 +376,14 @@ class AppleMetadataTests(unittest.TestCase):
         with patch.object(itunes, "get_json", return_value={"results": rows[:4]}):
             self.assertEqual(itunes._season_preview(25), "unnumbered")
 
+    def test_numeric_show_names_and_collection_ids_do_not_share_teasers(self):
+        season = {"collectionId": 99, "artistName": "24"}
+        with (patch.object(itunes, "get_json", return_value={"results": [season]}),
+              patch.object(itunes, "_season_preview", side_effect=lambda cid: f"preview-{cid}")):
+            self.assertEqual(itunes.tv_teaser("24"), "preview-99")
+            self.assertEqual(itunes.tv_teaser("Other Show", 24), "preview-24")
+            self.assertEqual(itunes.tv_teaser("24"), "preview-99")
+
 
 if __name__ == "__main__":
     unittest.main()

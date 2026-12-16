@@ -213,4 +213,6 @@ def tv_teaser(show_name: str, collection_id: int | None = None) -> str | None:
                 return url
         return None
 
-    return cached(f"tv-teaser:{collection_id or normalize_name(show_name)}", load)
+    name = normalize_name(show_name)
+    key = f"collection:{collection_id}:{name}" if collection_id else f"name:{name}"
+    return cached(f"tv-teaser:{key}", load)
