@@ -214,6 +214,23 @@ class ParserTests(unittest.TestCase):
                 "backdrop": "https://example.test/art", "cast": ["Lead Actor"],
             })
 
+
+    def test_show_details_keeps_usable_rows_after_malformed_metadata(self):
+        reply = {"_embedded": {
+            "images": [
+                None,
+                {"type": "background", "resolutions": ["original"]},
+                {"type": "background", "resolutions": {"original": {"url": " "}}},
+                {"type": "background", "resolutions": {"original": {"url": "https://example.test/art"}}},
+            ],
+            "cast": [None, {"person": "unknown"}, {"person": {"name": " "}},
+                     {"person": {"name": "Lead Actor"}}],
+        }}
+        with patch.object(tvmaze, "get_json", return_value=reply):
+            self.assertEqual(tvmaze.show_details(10003), {
+                "backdrop": "https://example.test/art", "cast": ["Lead Actor"],
+            })
+
     def test_show_details_lists_cast_without_a_usable_backdrop(self):
         reply = {"_embedded": {"images": None, "cast": [{"person": {"name": "Lead Actor"}}]}}
         with patch.object(tvmaze, "get_json", return_value=reply):

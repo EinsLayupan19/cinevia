@@ -149,16 +149,31 @@ def show_details(show_id: int) -> dict:
 
     def load() -> dict:
         show = get_json(f"{BASE}/shows/{show_id}?embed[]=images&embed[]=cast") or {}
-        embedded = show.get("_embedded") or {}
+        embedded = show.get("_embedded") if isinstance(show, dict) else None
+        if not isinstance(embedded, dict):
+            return {"backdrop": None, "cast": []}
+
         backdrop = None
-        for image in embedded.get("images") or []:
-            if image.get("type") != "background":
+        images = embedded.get("images")
+        for image in images if isinstance(images, list) else []:
+            if not isinstance(image, dict) or image.get("type") != "background":
                 continue
-            original = (image.get("resolutions") or {}).get("original") or {}
-            if original.get("url"):
-                backdrop = original["url"]
+            resolutions = image.get("resolutions")
+            original = resolutions.get("original") if isinstance(resolutions, dict) else None
+            url = original.get("url") if isinstance(original, dict) else None
+            if isinstance(url, str) and url.strip():
+                backdrop = url.strip()
                 break
-        cast = [(credit.get("person") or {}).get("name") for credit in embedded.get("cast") or []]
-        return {"backdrop": backdrop, "cast": [name for name in cast if name][:6]}
+
+        cast = []
+        credits = embedded.get("cast")
+        for credit in credits if isinstance(credits, list) else []:
+            person = credit.get("person") if isinstance(credit, dict) else None
+            name = person.get("name") if isinstance(person, dict) else None
+            if isinstance(name, str) and name.strip():
+                cast.append(name.strip())
+                if len(cast) == 6:
+                    break
+        return {"backdrop": backdrop, "cast": cast}
 
     return cached(f"tv-details:{show_id}", load)
