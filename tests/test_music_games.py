@@ -56,6 +56,15 @@ GAME = {
 
 
 class MusicParsingTests(unittest.TestCase):
+    def test_music_chart_keeps_rank_when_a_broken_row_is_skipped(self):
+        broken = {**SONG_ENTRY, "link": [{}]}
+        reply = {"feed": {"entry": [None, broken, SONG_ENTRY]}}
+        with patch.object(music, "get_json", return_value=reply):
+            songs = music.top_songs(9876, 20)
+            self.assertEqual(len(songs), 1)
+            self.assertEqual(songs[0].title, "Patient Zero")
+            self.assertEqual(songs[0].popularity, 998)
+
     def test_music_search_keeps_valid_songs_after_unusable_results(self):
         good = {"kind": "song", "trackId": 123, "trackName": "Example", "previewUrl": PREVIEW}
         bad = {**good, "trackId": "missing"}

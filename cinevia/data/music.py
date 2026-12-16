@@ -59,9 +59,20 @@ def top_songs(genre_id: int | None = None, limit: int = 50) -> list[Title]:
     genre = f"genre={genre_id}/" if genre_id else ""
 
     def load() -> list[Title]:
-        data = get_json(f"{BASE}/us/rss/topsongs/limit={limit}/{genre}json") or {}
-        songs = (parse_song_entry(e, i) for i, e in enumerate(_as_list(data.get("feed", {}).get("entry"))))
-        return [s for s in songs if s]
+        data = get_json(f"{BASE}/us/rss/topsongs/limit={limit}/{genre}json")
+        if not isinstance(data, dict) or not isinstance(data.get("feed"), dict):
+            raise FetchError("The music chart was not available.")
+        songs = []
+        for rank, entry in enumerate(_as_list(data["feed"].get("entry"))):
+            if not isinstance(entry, dict):
+                continue
+            try:
+                song = parse_song_entry(entry, rank)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+            if song is not None:
+                songs.append(song)
+        return songs
 
     return cached(f"songs:{genre_id or 'all'}:{limit}", load)
 
