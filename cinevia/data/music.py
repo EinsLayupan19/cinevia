@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from .http import cached, get_json
+from .http import FetchError, cached, get_json
 from .itunes import BASE, _as_list, _label, artwork
 from .models import Title
 from .util import year_of
@@ -92,8 +92,19 @@ def search_songs(query: str, limit: int = 40) -> list[Title]:
         return []
 
     def load() -> list[Title]:
-        data = get_json(f"{BASE}/search?term={quote(q)}&media=music&entity=song&limit={limit}&country=us") or {}
-        songs = (parse_search_song(r) for r in data.get("results", []))
-        return [s for s in songs if s]
+        data = get_json(f"{BASE}/search?term={quote(q)}&media=music&entity=song&limit={limit}&country=us")
+        if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+            raise FetchError("Music search did not return a list of results.")
+        songs = []
+        for row in data["results"]:
+            if not isinstance(row, dict):
+                continue
+            try:
+                song = parse_search_song(row)
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if song is not None:
+                songs.append(song)
+        return songs
 
     return cached(f"song-search:{q.lower()}:{limit}", load)

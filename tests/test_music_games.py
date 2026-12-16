@@ -56,6 +56,14 @@ GAME = {
 
 
 class MusicParsingTests(unittest.TestCase):
+    def test_music_search_keeps_valid_songs_after_unusable_results(self):
+        good = {"kind": "song", "trackId": 123, "trackName": "Example", "previewUrl": PREVIEW}
+        bad = {**good, "trackId": "missing"}
+        with patch.object(music, "get_json", side_effect=[{"error": "down"}, {"results": [None, bad, good]}]):
+            with self.assertRaises(music.FetchError):
+                music.search_songs("partial music demo")
+            self.assertEqual([song.id for song in music.search_songs("partial music demo")], ["s:123"])
+
     def test_music_search_does_not_reuse_a_smaller_requested_result_set(self):
         track = {"kind": "song", "trackId": 111, "trackName": "Example", "previewUrl": PREVIEW}
         with patch.object(music, "get_json", side_effect=[{"results": [track]}, {"results": []}]) as request:
