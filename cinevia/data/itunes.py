@@ -128,10 +128,16 @@ def movie_details(source_id: int) -> dict:
 
     def load() -> dict:
         data = get_json(f"{BASE}/lookup?id={source_id}&country=us") or {}
-        results = data.get("results") or []
-        if not results:
+        results = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(results, list):
             return {}
-        m = results[0]
+        m = next(
+            (row for row in results if isinstance(row, dict)
+             and row.get("kind") == "feature-movie" and row.get("trackId") == source_id),
+            None,
+        )
+        if m is None:
+            return {}
         return {
             "runtime_min": round(m["trackTimeMillis"] / 60000) if m.get("trackTimeMillis") else None,
             "certification": m.get("contentAdvisoryRating"),

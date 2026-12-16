@@ -350,5 +350,21 @@ class FilterTests(unittest.TestCase):
         self.assertEqual(catalog.GENRE_OPTIONS[1:], list(catalog.GENRE_BUCKETS))
 
 
+class AppleMetadataTests(unittest.TestCase):
+    def setUp(self):
+        cache = patch.object(http, "_cache", {})
+        cache.start()
+        self.addCleanup(cache.stop)
+
+    def test_movie_details_only_use_the_requested_movie(self):
+        unrelated = {"kind": "feature-movie", "trackId": 20, "previewUrl": "unrelated"}
+        matching = {"kind": "feature-movie", "trackId": 21, "previewUrl": "requested",
+                    "trackTimeMillis": 6000000}
+        with patch.object(itunes, "get_json", return_value={"results": [None, unrelated, matching]}):
+            self.assertEqual(itunes.movie_details(21)["trailer"], "requested")
+            self.assertEqual(itunes.movie_details(21)["runtime_min"], 100)
+            self.assertEqual(itunes.movie_details(22), {})
+
+
 if __name__ == "__main__":
     unittest.main()
