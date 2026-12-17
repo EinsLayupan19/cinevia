@@ -209,16 +209,25 @@ def tv_teaser(show_name: str, collection_id: int | None = None) -> str | None:
                 return url
         data = get_json(
             f"{BASE}/search?term={quote(show_name)}&media=tvShow&entity=tvSeason&attribute=showTerm&country=us&limit=25"
-        ) or {}
-        key = normalize_name(show_name)
-        seasons = [
-            r
-            for r in data.get("results", [])
-            if r.get("collectionId") and r.get("artistName") and normalize_name(r["artistName"]) == key
-        ]
-        seasons.sort(key=lambda r: r.get("releaseDate") or "", reverse=True)
-        for s in seasons[:3]:
-            url = _season_preview(s["collectionId"])
+        )
+        if data is None:
+            return None
+        rows = data.get("results") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            raise FetchError("The Apple TV search did not return a list of seasons.")
+
+        seasons = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            season_id, artist = row.get("collectionId"), row.get("artistName")
+            if type(season_id) is int and season_id > 0 and isinstance(artist, str) and normalize_name(artist) == name:
+                released = row.get("releaseDate")
+                seasons.append((released if isinstance(released, str) else "", season_id))
+        seasons.sort(key=lambda season: season[0], reverse=True)
+        season_ids = list(dict.fromkeys(season_id for _, season_id in seasons))
+        for season_id in season_ids[:3]:
+            url = _season_preview(season_id)
             if url:
                 return url
         return None

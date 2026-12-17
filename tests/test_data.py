@@ -401,6 +401,25 @@ class AppleMetadataTests(unittest.TestCase):
             self.assertEqual(itunes.tv_teaser("Other Show", 24), "preview-24")
             self.assertEqual(itunes.tv_teaser("24"), "preview-99")
 
+    def test_tv_teaser_skips_malformed_and_duplicate_seasons(self):
+        latest = {"collectionId": 44, "artistName": "Example", "releaseDate": "2025-01-01"}
+        earlier = {"collectionId": 23, "artistName": "EXAMPLE", "releaseDate": 2024}
+        wrong_show = {"collectionId": 78, "artistName": "Another show", "releaseDate": "2026-01-01"}
+        malformed = {"collectionId": 37, "artistName": ["Example"]}
+        rows = [None, malformed, earlier, latest, latest, latest, wrong_show]
+        with (patch.object(itunes, "get_json", return_value={"results": rows}),
+              patch.object(itunes, "_season_preview", side_effect=[None, "preview"]) as lookup):
+            self.assertEqual(itunes.tv_teaser("Example"), "preview")
+            self.assertEqual([call.args[0] for call in lookup.call_args_list], [44, 23])
+
+    def test_tv_teaser_retries_malformed_search_response(self):
+        season = {"collectionId": 11, "artistName": "Another Example"}
+        with (patch.object(itunes, "get_json", side_effect=[{"results": "bad"}, {"results": [season]}]),
+              patch.object(itunes, "_season_preview", return_value="preview")):
+            with self.assertRaises(itunes.FetchError):
+                itunes.tv_teaser("Another Example")
+            self.assertEqual(itunes.tv_teaser("Another Example"), "preview")
+
     def test_tv_chart_skips_bad_rows_without_changing_valid_rank(self):
         valid = {"im:artist": {"label": "Example"}, "id": {"attributes": {"im:id": "27"}}}
         missing_id = {"im:name": {"label": "Missing ID"}}
