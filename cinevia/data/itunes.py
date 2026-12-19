@@ -101,6 +101,15 @@ def top_movies(genre_id: int | None = None, limit: int = 50) -> list[Title]:
     return cached(f"movies:{genre_id or 'all'}:{limit}", load)
 
 
+def _runtime_minutes(milliseconds: object) -> int | None:
+    if not isinstance(milliseconds, (int, float)) or isinstance(milliseconds, bool) or milliseconds <= 0:
+        return None
+    try:
+        return round(milliseconds / 60000)
+    except (OverflowError, ValueError):
+        return None
+
+
 def parse_lookup_movie(m: dict) -> Title | None:
     if m.get("kind") != "feature-movie" or not m.get("trackId") or not m.get("trackName"):
         return None
@@ -118,7 +127,7 @@ def parse_lookup_movie(m: dict) -> Title | None:
         trailer=m.get("previewUrl"),
         credit=m.get("artistName"),
         certification=m.get("contentAdvisoryRating"),
-        runtime_min=round(m["trackTimeMillis"] / 60000) if m.get("trackTimeMillis") else None,
+        runtime_min=_runtime_minutes(m.get("trackTimeMillis")),
         link=m.get("trackViewUrl"),
     )
 
@@ -139,7 +148,7 @@ def movie_details(source_id: int) -> dict:
         if m is None:
             return {}
         return {
-            "runtime_min": round(m["trackTimeMillis"] / 60000) if m.get("trackTimeMillis") else None,
+            "runtime_min": _runtime_minutes(m.get("trackTimeMillis")),
             "certification": m.get("contentAdvisoryRating"),
             "summary": m.get("longDescription"),
             "trailer": m.get("previewUrl"),

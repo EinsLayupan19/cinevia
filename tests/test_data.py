@@ -398,6 +398,19 @@ class AppleMetadataTests(unittest.TestCase):
             self.assertEqual(itunes.movie_details(21)["runtime_min"], 100)
             self.assertEqual(itunes.movie_details(22), {})
 
+    def test_movie_details_keep_usable_fields_when_runtime_is_invalid(self):
+        for source_id, runtime in enumerate(["unknown", -1, True, float("inf")], start=101):
+            movie = {
+                "kind": "feature-movie", "trackId": source_id, "trackName": "Example",
+                "trackTimeMillis": runtime, "previewUrl": "preview", "longDescription": "Synopsis",
+            }
+            with self.subTest(runtime=runtime), patch.object(itunes, "get_json", return_value={"results": [movie]}):
+                details = itunes.movie_details(source_id)
+                self.assertEqual(details["trailer"], "preview")
+                self.assertEqual(details["summary"], "Synopsis")
+                self.assertIsNone(details["runtime_min"])
+                self.assertIsNone(itunes.parse_lookup_movie(movie).runtime_min)
+
     def test_season_preview_prioritizes_numbered_episodes_with_usable_previews(self):
         def episode(url, number):
             return {"kind": "tv-episode", "previewUrl": url, "trackNumber": number}
