@@ -441,6 +441,22 @@ class AppleMetadataTests(unittest.TestCase):
             self.assertEqual(itunes.tv_teaser("Example"), "preview")
             self.assertEqual([call.args[0] for call in lookup.call_args_list], [44, 23])
 
+    def test_tv_teaser_tries_another_season_after_a_lookup_error(self):
+        rows = [{"collectionId": cid, "artistName": "Example"} for cid in (88, 89, 90)]
+        with (patch.object(itunes, "get_json", return_value={"results": rows}),
+              patch.object(itunes, "_season_preview",
+                           side_effect=[itunes.FetchError("down"), itunes.FetchError("busy"), "playable"]) as lookup):
+            self.assertEqual(itunes.tv_teaser("Example", 88), "playable")
+            self.assertEqual([call.args[0] for call in lookup.call_args_list], [88, 89, 90])
+
+    def test_tv_teaser_does_not_cache_lookup_errors_as_missing_previews(self):
+        rows = [{"collectionId": 91, "artistName": "Example"}]
+        with (patch.object(itunes, "get_json", return_value={"results": rows}),
+              patch.object(itunes, "_season_preview", side_effect=[itunes.FetchError("down"), "recovered"])):
+            with self.assertRaises(itunes.FetchError):
+                itunes.tv_teaser("Example")
+            self.assertEqual(itunes.tv_teaser("Example"), "recovered")
+
     def test_tv_teaser_retries_malformed_search_response(self):
         season = {"collectionId": 11, "artistName": "Another Example"}
         with (patch.object(itunes, "get_json", side_effect=[{"results": "bad"}, {"results": [season]}]),

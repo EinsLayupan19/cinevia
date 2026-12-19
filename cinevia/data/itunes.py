@@ -212,14 +212,26 @@ def tv_teaser(show_name: str, collection_id: int | None = None) -> str | None:
     Matches by exact (normalized) name so we never play another series' clip."""
 
     def load() -> str | None:
+        lookup_error = None
+
+        def preview(season_id: int) -> str | None:
+            nonlocal lookup_error
+            try:
+                return _season_preview(season_id)
+            except FetchError as error:
+                lookup_error = error
+                return None
+
         if collection_id:
-            url = _season_preview(collection_id)
+            url = preview(collection_id)
             if url:
                 return url
         data = get_json(
             f"{BASE}/search?term={quote(show_name)}&media=tvShow&entity=tvSeason&attribute=showTerm&country=us&limit=25"
         )
         if data is None:
+            if lookup_error is not None:
+                raise lookup_error
             return None
         rows = data.get("results") if isinstance(data, dict) else None
         if not isinstance(rows, list):
@@ -234,11 +246,13 @@ def tv_teaser(show_name: str, collection_id: int | None = None) -> str | None:
                 released = row.get("releaseDate")
                 seasons.append((released if isinstance(released, str) else "", season_id))
         seasons.sort(key=lambda season: season[0], reverse=True)
-        season_ids = list(dict.fromkeys(season_id for _, season_id in seasons))
+        season_ids = list(dict.fromkeys(season_id for _, season_id in seasons if season_id != collection_id))
         for season_id in season_ids[:3]:
-            url = _season_preview(season_id)
+            url = preview(season_id)
             if url:
                 return url
+        if lookup_error is not None:
+            raise lookup_error
         return None
 
     name = normalize_name(show_name)
