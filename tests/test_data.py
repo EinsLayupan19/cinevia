@@ -156,6 +156,15 @@ class ParserTests(unittest.TestCase):
         self.assertEqual([title.id for title in results], ["t:43"])
         self.assertTrue(results[0].from_search)
 
+    def test_tv_search_includes_named_shows_without_poster_art(self):
+        rows = [{"show": {"id": 843, "name": "No cover yet", "image": None}},
+                {"show": {"id": 844, "name": " "}}]
+        with patch.object(tvmaze, "get_json", return_value=rows):
+            results = tvmaze.search_shows("no cover yet")
+        self.assertEqual([(title.id, title.title, title.poster) for title in results],
+                         [("t:843", "No cover yet", "")])
+        self.assertTrue(results[0].from_search)
+
     def test_movie_charts_retry_unavailable_feeds_and_keep_valid_rows(self):
         rows = [None, {"im:name": {"label": "Missing ID"}}, RSS_ENTRY]
         replies = [{"error": "down"}, {"feed": {"entry": rows}}]

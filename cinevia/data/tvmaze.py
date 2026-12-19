@@ -129,7 +129,8 @@ def search_shows(query: str) -> list[Title]:
         titles = []
         for row in data:
             show = row.get("show") if isinstance(row, dict) else None
-            if not isinstance(show, dict) or not _has_poster(show):
+            name = show.get("name") if isinstance(show, dict) else None
+            if not isinstance(name, str) or not name.strip():
                 continue
             try:
                 title = parse_show(show)
