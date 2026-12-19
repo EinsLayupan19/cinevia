@@ -50,9 +50,15 @@ def trending_shows(limit: int = 16) -> list[Title]:
                 show = get_json(f"{BASE}/singlesearch/shows?q={quote(entry.show_name)}")
             except FetchError:
                 return None  # unmatched chart entries are simply skipped
-            if not _has_poster(show) or normalize_name(show["name"]) != normalize_name(entry.show_name):
+            if not isinstance(show, dict) or not _has_poster(show):
                 return None
-            return parse_show(show, entry.collection_id)
+            name = show.get("name")
+            if not isinstance(name, str) or normalize_name(name) != normalize_name(entry.show_name):
+                return None
+            try:
+                return parse_show(show, entry.collection_id)
+            except (KeyError, TypeError, ValueError, AttributeError):
+                return None
 
         return [t for t in map_limit(chart, 6, match) if t]
 

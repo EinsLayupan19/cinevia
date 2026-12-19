@@ -166,6 +166,22 @@ class ParserTests(unittest.TestCase):
         self.assertEqual([film.title for film in movies], ["Verity"])
         self.assertEqual(movies[0].popularity, 998)
 
+    def test_trending_tv_keeps_valid_matches_after_incomplete_lookup_rows(self):
+        chart = [itunes.TvChartEntry(i, name, i + 500) for i, name in enumerate(
+            ["Missing", "Broken", "Example"]
+        )]
+        replies = {
+            "Missing": [],
+            "Broken": {"name": "Broken", "image": {"medium": "broken-poster"}},
+            "Example": dict(MAZE_SHOW, id=804, name="Example"),
+        }
+        with (patch.object(http, "_cache", {}),
+              patch.object(tvmaze, "top_tv_seasons", return_value=chart),
+              patch.object(tvmaze, "get_json", side_effect=lambda url: replies[url.rsplit("=", 1)[-1]])):
+            results = tvmaze.trending_shows()
+        self.assertEqual([title.id for title in results], ["t:804"])
+        self.assertEqual(results[0].itunes_collection_id, 502)
+
     def test_tv_library_fetches_dates_from_the_same_calendar_day_as_its_cache_key(self):
         with patch.object(tvmaze, "today_iso", side_effect=["2099-03-01", "2099-03-02"]) as calendar, \
              patch.object(tvmaze, "trending_shows", return_value=[]), \
